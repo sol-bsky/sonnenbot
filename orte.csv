@@ -24,7 +24,7 @@
 # erscheinen die Posts um 07:30 und 17:30 Uhr Ortszeit.
 #
 # Nach jeder Änderung: Actions -> Sonnenzeiten -> Run workflow -> Modus
-# "pruefen". Das Programm meldet dann Tippfehler mit Zeilennummer.
+# pruefen. Das Programm meldet dann Tippfehler mit Zeilennummer.
 # ============================================================================
 kurzname;ort;breite;laenge;zeitzone;hinweis
 # --- EUROPA (alphabetisch) ---
@@ -35,11 +35,14 @@ dresden;Dresden;51.0491;13.7378;Europe/Berlin;Altstadt (Altmarkt)
 frankfurt;Frankfurt am Main;50.1101;8.6876;Europe/Berlin;Altstadt (Römerberg)
 freiburg;Freiburg;47.9956;7.8528;Europe/Berlin;Altstadt (Münster)
 hamburg;Hamburg;53.5508;9.9931;Europe/Berlin;Altstadt (Rathausmarkt)
+hannover;Hanover;52.3718;9.7353;Europe/Berlin;Altstadt (Marktkirche)
 koeln;Cologne;50.9385;6.9600;Europe/Berlin;Altstadt (Alter Markt)
 konstanz;Konstanz;47.6606;9.1756;Europe/Berlin;Altstadt
 kopenhagen;Copenhagen;55.6776;12.5730;Europe/Copenhagen;Altstadt (Nytorv)
 leipzig;Leipzig;51.3406;12.3747;Europe/Berlin;Altstadt (Markt mit Altem Rathaus)
+mannheim;Mannheim;49.4873;8.4663;Europe/Berlin;Innenstadt (Paradeplatz)
 muenchen;Munich;48.1372;11.5754;Europe/Berlin;Altstadt (Marienplatz)
+muenster;Münster;51.9622;7.6281;Europe/Berlin;Altstadt (Prinzipalmarkt)
 nuernberg;Nuremberg;49.4538;11.0773;Europe/Berlin;Altstadt (Hauptmarkt)
 rostock;Rostock;54.0888;12.1402;Europe/Berlin;Altstadt (Neuer Markt mit Rathaus)
 stuttgart;Stuttgart;48.7786;9.1787;Europe/Berlin;Altstadt (Schlossplatz)
