@@ -24,7 +24,7 @@
 # erscheinen die Posts um 07:30 und 17:30 Uhr Ortszeit.
 #
 # Nach jeder Änderung: Actions -> Sonnenzeiten -> Run workflow -> Modus
-# pruefen. Das Programm meldet dann Tippfehler mit Zeilennummer.
+# "pruefen". Das Programm meldet dann Tippfehler mit Zeilennummer.
 # ============================================================================
 kurzname;ort;breite;laenge;zeitzone;hinweis
 # --- EUROPA (alphabetisch) ---
