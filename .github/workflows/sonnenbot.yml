@@ -1,0 +1,161 @@
+# ============================================================================
+# SONNENZEITEN-BOT – Zeitplan für GitHub Actions
+# Version 4.0 (Stand 28.11.2026)
+# ============================================================================
+#
+# WOZU DIESE DATEI?
+#   GitHub Actions kann Programme automatisch auf einem Rechner in der Cloud
+#   ausführen. Diese Datei sagt GitHub, WANN und WIE das Programm
+#   sonnenbot.py laufen soll. EINE Datei genügt für ALLE Orte aus orte.csv.
+#
+# WIE FUNKTIONIERT DER ZEITPLAN?
+#   GitHub startet das Programm jede Stunde, fünf Minuten vor der vollen
+#   Stunde (UTC). Das Programm entscheidet selbst, welche Orte dran sind:
+#     * Bei welchem Ort ist es zur nächsten vollen Stunde 07:00 Uhr
+#       Ortszeit? Dann kommt dort der MORGENPOST (Zeiten für heute).
+#     * Bei welchem Ort ist es dann 17:00 Uhr Ortszeit? Dann kommt dort der
+#       ABENDPOST (Zeiten für morgen).
+#     * Bei allen anderen Orten passiert nichts. Ist niemand dran, endet der
+#       Lauf nach wenigen Sekunden.
+#   Die Zeitzone jedes Ortes steht in orte.csv. Sommerzeit und die
+#   Zeitumstellungen regelt das Programm selbst. Hier musst du dafür nichts
+#   einstellen und nie etwas ändern, wenn du Orte hinzufügst.
+#
+# WO MUSS DIE DATEI LIEGEN?
+#   Im Repository unter dem Pfad:  .github/workflows/sonnenbot.yml
+#
+# SO LIEST DU DIESE DATEI:
+#   * Zeilen mit # sind Kommentare. GitHub ignoriert sie.
+#   * YAML (so heißt das Dateiformat) arbeitet mit Einrückungen. Die
+#     Einrückung gehört zur Bedeutung. Ändere sie nicht.
+# ============================================================================
+
+# Der Name erscheint im Reiter "Actions" von GitHub.
+name: Sonnenzeiten
+
+# ----------------------------------------------------------------------------
+# AUSLÖSER: Wann läuft der Bot?
+# ----------------------------------------------------------------------------
+on:
+  # Auslöser 1: jede Stunde zur Minute 55 (Weltzeit UTC). GitHub kennt für
+  # Zeitpläne nur UTC. Die Umrechnung auf Ortszeiten macht das Programm.
+  # GitHub startet Läufe oft einige Minuten zu spät. Deshalb liegt der Start
+  # vor der vollen Stunde. Das Programm wartet dann bis zur vollen Stunde,
+  # und kommt GitHub später, postet es sofort. Fällt ein Lauf ganz aus, holt
+  # der nächste den Post nach.
+  schedule:
+    - cron: "55 * * * *"
+
+  # Auslöser 2: ein Knopf, mit dem du den Bot von Hand starten kannst
+  # (Actions -> Sonnenzeiten -> Run workflow). Praktisch zum Prüfen und Testen.
+  workflow_dispatch:
+    inputs:
+      # Was soll das Programm tun?
+      modus:
+        description: "pruefen = Tabelle, Konten und Anmeldung prüfen (postet nie) | heute = Morgenpost | morgen = Abendpost | auto = je Ort nach Uhrzeit | plan = wie der Zeitplan (nur die gerade fälligen Orte) | mitteilung = den Text aus dem Feld 'text' auf allen gewählten Konten posten"
+        type: choice
+        options:
+          - pruefen
+          - heute
+          - morgen
+          - auto
+          - plan
+          - mitteilung
+        default: pruefen
+      # Für welche Orte? Kurznamen aus orte.csv, durch Komma getrennt.
+      # Leer = alle Orte.
+      orte:
+        description: "Orte (Kurznamen aus orte.csv, durch Komma getrennt, z. B. konstanz,berlin). Leer = alle."
+        type: string
+        default: ""
+      # Nur für den Modus "mitteilung": der Text, der auf den Konten erscheinen
+      # soll. Englisch, höchstens 300 Zeichen. {ort} wird durch den Ortsnamen
+      # ersetzt, \n durch einen Zeilenumbruch. Beispiel:
+      #   Test run tomorrow, 07:00 local time: sun times for {ort}.
+      text:
+        description: "Nur für den Modus mitteilung: englischer Text, höchstens 300 Zeichen ({ort} = Ortsname, \\n = Zeilenumbruch)"
+        type: string
+        default: ""
+      # Ein Häkchen-Feld. Ist es gesetzt, werden die Texte nur angezeigt und
+      # nichts gepostet (Probelauf, "Dry-Run"). Erst ohne Häkchen wird wirklich
+      # gepostet.
+      testlauf:
+        description: "Testlauf: Texte nur anzeigen, nichts posten"
+        type: boolean
+        default: true   # standardmäßig angehakt, damit nichts versehentlich gepostet wird
+
+# ----------------------------------------------------------------------------
+# RECHTE: Was darf der Lauf auf GitHub tun?
+# ----------------------------------------------------------------------------
+# Der Lauf darf die Dateien des Repositories nur lesen. Mehr braucht er
+# nicht. Das ist die sicherste Einstellung.
+permissions:
+  contents: read
+
+# ----------------------------------------------------------------------------
+# GLEICHZEITIGKEIT: Verhindert doppelte Posts
+# ----------------------------------------------------------------------------
+# Läuft der Bot noch und startet ein zweiter Lauf, wartet dieser, bis der
+# erste fertig ist. So können nicht zwei Läufe gleichzeitig posten. Zusätzlich
+# prüft das Programm vor jedem Post, ob es ihn auf dem Konto schon gibt.
+concurrency:
+  group: sonnenbot
+  cancel-in-progress: false
+
+# ----------------------------------------------------------------------------
+# ARBEIT: Was passiert bei jedem Lauf?
+# ----------------------------------------------------------------------------
+jobs:
+  # Ein "Job" ist ein Arbeitspaket. Wir haben nur eins und nennen es "post".
+  post:
+    # Der Job läuft auf einem frischen Linux-Rechner von GitHub. Python 3 und
+    # die Zeitzonen-Daten sind dort schon installiert. Wir müssen nichts
+    # nachinstallieren.
+    runs-on: ubuntu-latest
+
+    # Sicherheitsnetz: Nach 30 Minuten bricht GitHub den Lauf ab, falls
+    # etwas hängt. (Normal sind höchstens 6 bis 7 Minuten.)
+    timeout-minutes: 30
+
+    steps:
+      # ----- Schritt 1: Dateien laden -------------------------------------
+      # Holt den Inhalt deines Repositories auf den Rechner, damit
+      # sonnenbot.py und orte.csv dort vorliegen.
+      - name: Dateien laden
+        uses: actions/checkout@v6
+
+      # ----- Schritt 2: Sonnenzeiten berechnen und posten ---------------------
+      # Startet das Python-Programm. Die geheimen Zugangsdaten reicht GitHub
+      # als "Umgebungsvariable" an das Programm weiter. Sie kommen aus dem
+      # Secret BSKY_KONTEN, das du in den Repository-Einstellungen anlegst.
+      # Sie stehen nirgends in diesen Dateien.
+      - name: Sonnenzeiten posten
+        env:
+          BSKY_KONTEN: ${{ secrets.BSKY_KONTEN }}
+          # Alle Meldungen sofort im Protokoll zeigen (nicht gesammelt).
+          PYTHONUNBUFFERED: "1"
+          # Eingaben vom Knopf "Run workflow". Beim Zeitplan sind sie leer.
+          # Sie laufen über Umgebungsvariablen und stehen nie direkt im
+          # Skript. Das ist die sichere Art, Eingaben weiterzureichen.
+          EINGABE_MODUS: ${{ inputs.modus }}
+          EINGABE_ORTE: ${{ inputs.orte }}
+          EINGABE_TEXT: ${{ inputs.text }}
+          EINGABE_TESTLAUF: ${{ inputs.testlauf }}
+        run: |
+          args=()
+          if [ "$GITHUB_EVENT_NAME" = "workflow_dispatch" ]; then
+            # Start von Hand: Modus und Orte aus den Eingabefeldern, nie warten.
+            args+=(--modus "${EINGABE_MODUS:-pruefen}" --nicht-warten)
+            if [ -n "$EINGABE_ORTE" ]; then
+              args+=(--orte "$EINGABE_ORTE")
+            fi
+            if [ "$EINGABE_MODUS" = "mitteilung" ]; then
+              args+=(--text "$EINGABE_TEXT")
+            fi
+            if [ "$EINGABE_TESTLAUF" = "true" ]; then
+              args+=(--dry-run)
+            fi
+          fi
+          # Beim Zeitplan bleibt die Liste leer: Das Programm entscheidet
+          # selbst, welche Orte gerade dran sind, und wartet bis zur vollen Stunde.
+          python3 sonnenbot.py "${args[@]}"
