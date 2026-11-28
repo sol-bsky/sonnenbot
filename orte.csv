@@ -1,0 +1,51 @@
+﻿# ============================================================================
+# ORTE FÜR DEN SONNENBOT  (orte.csv, Version 4.0)
+# ============================================================================
+# Jede Zeile ist ein Ort. Das Programm liest diese Tabelle bei jedem Lauf neu.
+# Ort ergänzen = Zeile hinzufügen. Ort ändern = Zeile ändern. Ort stilllegen =
+# Zeile löschen (oder ein # davorsetzen). Das Programm selbst bleibt unverändert.
+#
+# Spalten (durch SEMIKOLON getrennt):
+#   kurzname  ein Schlüsselwort, nur Kleinbuchstaben a-z, Ziffern, - und _
+#             Es verbindet die Zeile mit dem Konto im Secret BSKY_KONTEN.
+#   ort       der Name im Post, auf Englisch (z. B. Munich, Cologne)
+#   breite    Breitengrad in Dezimalgrad, Nord positiv, Süd negativ
+#   laenge    Längengrad in Dezimalgrad, Ost positiv, West negativ
+#   zeitzone  Name der Zeitzone, z. B. Europe/Berlin, America/Guatemala, UTC
+#             Sie bestimmt, wann 07:00 und 17:00 Uhr Ortszeit ist.
+#   hinweis   freier Text für dich (Bezugspunkt der Position)
+#
+# Reihenfolge: zuerst Europa, dann der Rest der Welt, jeweils alphabetisch
+# nach kurzname. Für das Programm ist sie ohne Bedeutung. Neue Orte am besten
+# an der passenden Stelle einsortieren.
+#
+# Zeilen mit # am Anfang und leere Zeilen werden ignoriert. Dezimalkomma
+# (47,6606) geht auch. Bei Orten mit halbstündigem Zeitversatz (z. B. Indien)
+# erscheinen die Posts um 07:30 und 17:30 Uhr Ortszeit.
+#
+# Nach jeder Änderung: Actions -> Sonnenzeiten -> Run workflow -> Modus
+# "pruefen". Das Programm meldet dann Tippfehler mit Zeilennummer.
+# ============================================================================
+kurzname;ort;breite;laenge;zeitzone;hinweis
+# --- EUROPA (alphabetisch) ---
+aarhus;Aarhus;56.1571;10.2095;Europe/Copenhagen;Altstadt (Store Torv)
+berlin;Berlin;52.5167;13.4072;Europe/Berlin;Altstadt (Nikolaiviertel)
+bremen;Bremen;53.0759;8.8073;Europe/Berlin;Altstadt (Marktplatz mit Roland)
+dresden;Dresden;51.0491;13.7378;Europe/Berlin;Altstadt (Altmarkt)
+frankfurt;Frankfurt am Main;50.1101;8.6876;Europe/Berlin;Altstadt (Römerberg)
+freiburg;Freiburg;47.9956;7.8528;Europe/Berlin;Altstadt (Münster)
+hamburg;Hamburg;53.5508;9.9931;Europe/Berlin;Altstadt (Rathausmarkt)
+koeln;Cologne;50.9385;6.9600;Europe/Berlin;Altstadt (Alter Markt)
+konstanz;Konstanz;47.6606;9.1756;Europe/Berlin;Altstadt
+kopenhagen;Copenhagen;55.6776;12.5730;Europe/Copenhagen;Altstadt (Nytorv)
+leipzig;Leipzig;51.3406;12.3747;Europe/Berlin;Altstadt (Markt mit Altem Rathaus)
+muenchen;Munich;48.1372;11.5754;Europe/Berlin;Altstadt (Marienplatz)
+nuernberg;Nuremberg;49.4538;11.0773;Europe/Berlin;Altstadt (Hauptmarkt)
+rostock;Rostock;54.0888;12.1402;Europe/Berlin;Altstadt (Neuer Markt mit Rathaus)
+stuttgart;Stuttgart;48.7786;9.1787;Europe/Berlin;Altstadt (Schlossplatz)
+weimar;Weimar;50.9794;11.3293;Europe/Berlin;Altstadt (Rathaus am Markt)
+# --- REST DER WELT (alphabetisch) ---
+guatemala;Guatemala City;14.6415;-90.5121;America/Guatemala;Altstadt (Plaza Mayor / Catedral Metropolitana)
+montevideo;Montevideo;-34.9065;-56.1998;America/Montevideo;Plaza Independencia (Grenze Ciudad Vieja / Centro)
+nemo;Point Nemo;-48.8767;-123.3933;Etc/GMT+8;ozeanischer Pol der Unzugänglichkeit
+neumayer;Neumayer Station III;-70.6744;-8.2742;UTC;Station auf dem Ekström-Schelfeis, Antarktis
