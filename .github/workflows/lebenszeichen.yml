@@ -1,0 +1,158 @@
+# ============================================================================
+# LEBENSZEICHEN – Schutz gegen die automatische Abschaltung (60 Tage)
+# Version 4.0 (Stand 28.11.2026)
+# ============================================================================
+#
+# WOZU DIESE DATEI?
+#   GitHub schaltet geplante Workflows in ÖFFENTLICHEN Repositories automatisch
+#   ab, wenn 60 Tage lang keine Aktivität im Repository stattfand. Die Läufe
+#   des Bots selbst zählen dabei nicht als Aktivität. Dann würde der Bot
+#   plötzlich nichts mehr posten. Diese Datei verhindert das auf zwei Wegen,
+#   die unabhängig voneinander arbeiten ("sicher ist sicher"):
+#
+#   VARIANTE 1, OHNE API: Ein Lebenszeichen-Commit.
+#     Ist der letzte Commit im Repository 25 Tage alt oder älter, legt der
+#     Lauf die Datei lebenszeichen.txt mit dem aktuellen Datum an und lädt sie
+#     hoch. Das ist echte Repository-Aktivität. Wenn du selbst etwas änderst
+#     (z. B. orte.csv), ist der Commit jung und es passiert nichts.
+#
+#   VARIANTE 2, MIT API: Workflows über die GitHub-API aktivieren.
+#     Der Lauf sieht nach, welche Workflows des Repositories es gibt und in
+#     welchem Zustand sie sind. Dann aktiviert er jeden einzelnen. War einer
+#     wegen Inaktivität abgeschaltet ("disabled_inactivity"), läuft er danach
+#     wieder, und der Inaktivitätszähler beginnt von vorn. Workflows, die du
+#     selbst abgeschaltet hast, bleiben abgeschaltet.
+#     Hinweis: GitHub sagt nicht ausdrücklich zu, dass das Aktivieren eines
+#     laufenden Workflows den Zähler zurücksetzt. Deshalb gibt es Variante 1.
+#     Ob Variante 2 bei dir funktioniert, zeigt der Testlauf (siehe unten).
+#
+# WANN LÄUFT DIESE DATEI?
+#   Am 1. und am 15. jedes Monats um 04:23 Uhr UTC. Zwischen zwei Lebens-
+#   zeichen liegen also höchstens etwa 31 Tage. Fällt ein Lauf aus, sind es
+#   höchstens etwa 45. Beides bleibt unter 60 Tagen. Erst zwei ausgefallene
+#   Läufe hintereinander wären kritisch.
+#
+# WARUM EINE EIGENE DATEI?
+#   Diese Datei braucht Schreibrechte auf das Repository (Commit und
+#   Workflows aktivieren). Der Bot selbst (sonnenbot.yml) darf nur lesen und
+#   bekommt dafür deine Bluesky-Zugangsdaten. Diese Datei hier kommt nie an
+#   die Zugangsdaten heran. So bleiben die Rechte getrennt.
+#
+# WO MUSS DIE DATEI LIEGEN?
+#   Im Repository unter dem Pfad:  .github/workflows/lebenszeichen.yml
+#
+# EINMAL TESTEN (nach dem Einrichten):
+#   Actions -> Lebenszeichen -> Run workflow -> Haken bei "erzwingen" setzen.
+#   Dann legt Variante 1 sofort einen Commit an, und Variante 2 listet die
+#   Workflows auf. Beide Schritte sollten grün sein. Schlägt ein Schritt mit
+#   "403" oder "Permission denied" fehl, schalte in GitHub unter Settings ->
+#   Actions -> General -> Workflow permissions auf "Read and write permissions".
+#
+# HINWEIS: Ein privates Repository ist von der 60-Tage-Regel nach der
+# GitHub-Dokumentation nicht betroffen. Diese Datei schadet dort nicht.
+# ============================================================================
+
+name: Lebenszeichen
+
+on:
+  # Am 1. und 15. jedes Monats um 04:23 Uhr UTC (nicht zur vollen Stunde,
+  # weil GitHub dort besonders viel zu tun hat).
+  schedule:
+    - cron: "23 4 1,15 * *"
+
+  # Auslöser 2: Knopf zum Testen (Actions -> Lebenszeichen -> Run workflow).
+  workflow_dispatch:
+    inputs:
+      erzwingen:
+        description: "Auch dann einen Lebenszeichen-Commit anlegen, wenn der letzte Commit noch jung ist (zum Testen)"
+        type: boolean
+        default: false
+
+# ----------------------------------------------------------------------------
+# RECHTE: contents: write = Dateien hochladen (Variante 1)
+#         actions: write  = Workflows aktivieren (Variante 2)
+# ----------------------------------------------------------------------------
+permissions:
+  contents: write
+  actions: write
+
+# Zwei Läufe gleichzeitig vermeiden.
+concurrency:
+  group: lebenszeichen
+  cancel-in-progress: false
+
+jobs:
+  lebenszeichen:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      # ----- Schritt 1: Dateien laden -------------------------------------
+      - name: Dateien laden
+        uses: actions/checkout@v6
+
+      # ----- Schritt 2: VARIANTE 1 – Lebenszeichen-Commit (ohne API) -----------
+      - name: "Variante 1: Lebenszeichen-Commit (ohne API)"
+        env:
+          # So alt (in Tagen) darf der letzte Commit höchstens sein.
+          MAX_ALTER_TAGE: "25"
+          # Beim Start von Hand mit gesetztem Haken: immer committen.
+          ERZWINGEN: ${{ inputs.erzwingen }}
+        run: |
+          set -euo pipefail
+          # Wie alt ist der letzte Commit? (Zeitstempel in Sekunden, in Tage umgerechnet)
+          letzter=$(git log -1 --format=%ct)
+          jetzt=$(date -u +%s)
+          alter=$(( (jetzt - letzter) / 86400 ))
+          echo "Der letzte Commit ist $alter Tag(e) alt (Grenze: $MAX_ALTER_TAGE Tage)."
+          if [ "$alter" -ge "$MAX_ALTER_TAGE" ] || [ "${ERZWINGEN:-}" = "true" ]; then
+            # Die Datei bekommt jedes Mal einen neuen Inhalt, damit ein Commit entsteht.
+            {
+              echo "Dieses Lebenszeichen hält die geplanten Läufe (GitHub Actions) aktiv."
+              echo "Letzte Aktualisierung: $(date -u +'%Y-%m-%d %H:%M:%S') UTC"
+            } > lebenszeichen.txt
+            git config user.name "github-actions[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add lebenszeichen.txt
+            # --allow-empty: Auch wenn der Dateiinhalt zufällig gleich bliebe,
+            # entsteht ein Commit. Es zählt ja der Commit.
+            git commit --allow-empty -m "Lebenszeichen: haelt die geplanten Laeufe aktiv"
+            git push origin "HEAD:refs/heads/${GITHUB_REF_NAME}"
+            echo "Lebenszeichen-Commit hochgeladen."
+          else
+            echo "Kein Commit nötig."
+          fi
+
+      # ----- Schritt 3: VARIANTE 2 – Workflows per API aktivieren ----------------
+      # "if: !cancelled()" sorgt dafür, dass dieser Schritt auch dann läuft,
+      # wenn Variante 1 fehlgeschlagen ist (z. B. wegen Schutzregeln für den
+      # Hauptzweig). So bleibt mindestens ein Schutz übrig.
+      - name: "Variante 2: Workflows über die GitHub-API aktivieren"
+        if: ${{ !cancelled() }}
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          # Alle Workflows mit Datei im Ordner .github/workflows: Nummer, Datei, Zustand.
+          tabelle=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows" --paginate \
+            --jq '.workflows[] | select(.path | startswith(".github/workflows/")) | [.id, .path, .state] | @tsv')
+          echo "Workflows im Repository (Nummer, Datei, Zustand):"
+          echo "$tabelle"
+          fehler=0
+          while IFS=$'\t' read -r nummer datei zustand; do
+            [ -n "$nummer" ] || continue
+            # Selbst abgeschaltete (oder gelöschte) Workflows bleiben, wie sie sind.
+            if [ "$zustand" = "disabled_manually" ] || [ "$zustand" = "deleted" ]; then
+              echo "Übersprungen ($zustand): $datei"
+              continue
+            fi
+            if gh api --method PUT "repos/${GITHUB_REPOSITORY}/actions/workflows/${nummer}/enable" > /dev/null; then
+              echo "Aktiviert: $datei (Zustand vorher: $zustand)"
+            else
+              echo "FEHLER beim Aktivieren von $datei" >&2
+              fehler=1
+            fi
+          done <<< "$tabelle"
+          if [ "$fehler" -ne 0 ]; then
+            echo "Hinweis: Prüfe unter Settings -> Actions -> General -> Workflow permissions, ob 'Read and write permissions' gewählt ist." >&2
+            exit 1
+          fi
